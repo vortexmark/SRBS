@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRBS Control Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0E0D;--panel:#111715;--panel2:#0D1211;--line:#22302B;--line2:#3A4B44;--ink:#E6EEE9;--soft:#C9D3CD;--muted:#93A69D;--safe:#4FE3A0;--safe-dim:#2E6B50;--threat:#FF7A45;--threat-ink:#FF8F5E;--threat-dim:#6B3320;
+  --disp:'Chakra Petch',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;--sans:'IBM Plex Sans',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);background-image:radial-gradient(rgba(230,238,233,.05) 1px,transparent 1px);background-size:4px 4px;color:var(--ink);font-family:var(--sans)}
+button{font:inherit;cursor:pointer;color:inherit}button:disabled{opacity:.38;cursor:not-allowed}
+a{color:var(--safe)}
+.wrap{max-width:1440px;margin:0 auto;padding:28px clamp(14px,3vw,40px) 48px;display:flex;flex-direction:column;gap:22px}
+.label{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--muted);margin:0;font-weight:500}
+.panel{background:var(--panel);border:1px solid var(--line)}
+.btn{min-height:44px;padding:0 16px;background:transparent;border:1px solid var(--line2);font-weight:600;font-size:14px}
+.btn:hover:not(:disabled){border-color:var(--muted)}
+.btn.safe{border-color:var(--safe-dim);color:var(--safe)}
+.btn.mono{font-family:var(--mono);font-size:12px;letter-spacing:.08em}
+.btn.fill-safe{background:var(--safe);border:0;color:#06140E}
+.btn.fill-threat{background:var(--threat);border:0;color:#1A0D06}
+.btn.danger{border-color:var(--threat-dim);color:#FF9A70}
+.big{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:9px 14px;text-align:left;min-height:54px}
+.big small{font-size:12px;color:var(--muted);font-weight:400}
+.fill-safe.big small{color:#0D3322;font-weight:500}
+/* header */
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:14px}.brand b{font-family:var(--disp);font-size:30px;letter-spacing:.06em;line-height:1;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:10px;font-family:var(--mono);font-size:12px}
+.chip{display:flex;align-items:center;gap:8px;padding:0 14px;height:44px;border:1px solid var(--line);background:var(--panel2)}
+.chip .k{color:var(--muted)}.chip .v{font-weight:600}
+.dot{width:8px;height:8px;flex:none}.dot.round{border-radius:50%}
+/* theatre */
+.row{display:flex;flex-wrap:wrap;gap:22px}
+#theatre{flex:999 1 640px;min-width:0;padding:24px;display:flex;flex-direction:column;gap:18px}
+.th-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:10px}
+.th-head h1{margin:0;font-family:var(--disp);font-weight:600;font-size:34px}
+.stage{display:flex;flex-wrap:wrap;border:1px solid var(--line)}
+.pane{flex:1 1 240px;padding:18px;display:flex;flex-direction:column;gap:10px;position:relative}
+.pane.atk{background:#140F0C}.pane.rec{background:#0D1512}
+.pane .art{height:210px;display:flex;align-items:center;justify-content:center}
+.pane .art svg{width:200px;height:200px}
+.pane p{margin:0;font-size:14px;line-height:1.5;color:var(--soft);min-height:42px}
+.pane.live{box-shadow:inset 0 0 0 2px var(--threat)}.pane.dim .art{opacity:.35}
+.mid{flex:0 1 130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px 8px;border-left:1px solid var(--line);border-right:1px solid var(--line);text-align:center}
+.mid b{font-family:var(--disp);font-size:26px;color:var(--safe)}.mid span{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.4}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.stat{background:var(--panel);padding:13px 16px;display:flex;flex-direction:column;gap:5px}
+.stat b{font-family:var(--disp);font-weight:600;font-size:26px}
+/* defender */
+#defPanel{flex:1 1 320px;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px}
+.def-top{display:flex;align-items:center;gap:18px}
+#defState{font-family:var(--disp);font-weight:700;font-size:32px;letter-spacing:.04em;line-height:1}
+#defLines{font-size:13px;line-height:1.55;color:#B5C2BB}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.duo div{background:var(--panel2);padding:12px 14px}.duo b{font-family:var(--disp);font-weight:600;font-size:30px;display:block}
+.bar{height:8px;background:#1A2420}.bar i{display:block;height:100%}
+.cmp{display:flex;flex-direction:column;gap:4px}.cmp .t{display:flex;justify-content:space-between;font-size:13px}.cmp .t span:last-child{font-family:var(--mono)}
+/* attack cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column}
+.card.sel{border-color:var(--threat)}
+.card .pick{background:transparent;border:0;text-align:left;padding:16px 18px 10px;display:flex;gap:14px;align-items:flex-start}
+.card .pick svg{width:64px;height:64px;flex:none}
+.card .pick b{font-family:var(--disp);font-weight:600;font-size:22px;display:block;margin-bottom:4px}
+.card .pick span{font-size:13px;line-height:1.5;color:#B5C2BB}
+.card .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 18px 16px}
+.card .foot code{font-family:var(--mono);font-size:11px;color:var(--muted)}
+/* ops */
+.ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px}
+.ops section{padding:20px;display:flex;flex-direction:column;gap:12px}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px}.btnrow>*{flex:1 1 140px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
+input{min-height:44px;padding:0 12px;background:var(--bg);border:1px solid var(--line2);color:var(--ink);font-family:var(--mono);font-size:14px}
+.hint{font-size:12px;line-height:1.5;color:var(--muted)}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}
+/* feeds */
+.feeds{display:flex;flex-wrap:wrap;gap:14px}
+.feed-h{display:flex;justify-content:space-between;gap:8px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.feed-h span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+#alerts{max-height:380px;overflow:auto}
+.al{display:grid;grid-template-columns:70px 10px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid #1A2420;font-size:13px}
+.al .tm{font-family:var(--mono);color:var(--muted)}.al .p{font-family:var(--mono);overflow-wrap:anywhere}.al .w{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.al .act{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.08em}
+.empty{padding:22px 20px;color:var(--muted);font-size:13px}
+#console{margin:0;padding:16px 20px;font-family:var(--mono);font-size:12px;line-height:1.7;color:#B5C2BB;white-space:pre-wrap;overflow-wrap:anywhere;height:380px;overflow:auto;background:#070A09}
+table{width:100%;min-width:820px;border-collapse:collapse;font-size:13px}
+th{padding:10px 14px;text-align:left;font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;color:var(--muted)}
+td{padding:10px 14px;border-top:1px solid #1A2420;font-family:var(--mono)}td.n{font-family:var(--sans);font-weight:600}
+/* modal, off screen, toasts */
+.veil{position:fixed;inset:0;background:rgba(5,8,7,.78);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.veil.on{display:flex}
+.dialog{width:min(440px,100%);background:var(--panel);border:1px solid var(--line2);padding:22px;display:flex;flex-direction:column;gap:14px}
+.dialog.danger{border-color:var(--threat-dim)}
+.dialog h2{margin:0;font-family:var(--disp);font-weight:600;font-size:22px}
+.dialog p{margin:0;font-size:14px;line-height:1.5;color:var(--soft)}
+#off{background:var(--bg);flex-direction:column;gap:12px;text-align:center}
+#off h2{margin:0;font-family:var(--disp);font-size:28px}#off p{margin:0;color:#B5C2BB;line-height:1.6}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:10px;z-index:60;max-width:min(440px,calc(100vw - 32px))}
+.toast{display:flex;gap:12px;align-items:center;padding:14px 16px;background:var(--panel);border:1px solid var(--line2);font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+/* motion */
+@keyframes slam{0%,22%{transform:translateY(-13px)}32%{transform:translateY(2px)}38%,100%{transform:translateY(0)}}
+@keyframes rays{0%,28%{opacity:0;transform:scale(.55)}36%{opacity:1;transform:scale(1)}62%,100%{opacity:0;transform:scale(1.3)}}
+@keyframes step{0%,100%{opacity:0}18%,62%{opacity:1}}
+@keyframes sweep{0%{transform:translateY(0)}100%{transform:translateY(66px)}}
+@keyframes erase{0%,25%{opacity:1}40%,92%{opacity:.1}100%{opacity:1}}
+@keyframes fly{0%{transform:translate(0,0);opacity:0}12%,78%{opacity:1}100%{transform:translate(60px,-34px);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes lift{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes insert{0%,10%{transform:translateX(-26px)}40%{transform:translateX(0)}55%,100%{transform:translateX(0) rotate(90deg)}}
+@keyframes open{0%,55%{transform:translateY(0)}70%,100%{transform:translateY(-10px)}}
+@keyframes ring{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.6);opacity:0}}
+.slam{animation:slam 1.6s cubic-bezier(.7,0,.2,1) infinite}.rays{transform-box:view-box;transform-origin:60px 74px;animation:rays 1.6s ease-out infinite}
+.step{opacity:0;animation:step 3s ease-in-out infinite}.sweep{animation:sweep 2.4s linear infinite}.erase{animation:erase 2.4s linear infinite}
+.fly{opacity:0;animation:fly 1.9s ease-in infinite}.spin{transform-box:view-box;transform-origin:60px 60px;animation:spin 3.2s linear infinite}
+.lift{animation:lift 2.2s ease-in-out infinite}.blink{animation:blink 1.4s ease-in-out infinite}
+.insert{transform-box:view-box;transform-origin:60px 76px;animation:insert 2.6s ease-in-out infinite}.open{animation:open 2.6s ease-in-out infinite}
+.ring{transform-box:view-box;transform-origin:60px 60px;animation:ring 1.8s ease-out infinite}
+.still *{animation:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@media (max-width:600px){.th-head h1{font-size:26px}.pane .art{height:150px}.pane .art svg{width:140px;height:140px}.mid{flex:1 1 100%;flex-direction:row;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.mid svg{transform:rotate(90deg)}.brand b{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand">
+    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><rect x="1" y="1" width="42" height="42" stroke="#4FE3A0" stroke-width="2"/><path d="M15 21v-4a7 7 0 0 1 14 0v4" stroke="#4FE3A0" stroke-width="3"/><rect x="11" y="21" width="22" height="15" fill="#4FE3A0"/><rect x="20.5" y="25" width="3" height="7" fill="#0A0E0D"/></svg>
+    <div><b>SRBS</b><span class="label">SAFE RANSOMWARE BEHAVIOUR SIMULATOR</span></div>
+  </div>
+  <div class="chips">
+    <div class="chip"><span class="dot" id="sbDot"></span><span class="k">SANDBOX</span><span class="v" id="sbVal">…</span></div>
+    <div class="chip"><span class="dot round" id="defDot"></span><span class="k">DEFENDER</span><span class="v" id="defVal">…</span></div>
+    <div class="chip"><span class="k">RUN</span><span class="v" id="runVal">–</span></div>
+    <button class="btn danger mono" id="btnShutdown" style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5v6M4.2 3.8a5.5 5.5 0 1 0 7.6 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>SHUT DOWN</button>
+  </div>
+</header>
+
+<div class="row">
+  <section id="theatre" class="panel">
+    <div class="th-head">
+      <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><span class="label">THEATRE</span><h1 id="thName">Burst</h1></div>
+      <span class="label" style="letter-spacing:.06em" id="thTag"></span>
+    </div>
+    <div class="stage">
+      <div class="pane atk" id="paneAtk"><span class="label" style="color:var(--threat-ink)" id="atkLabel">● UNDER ATTACK</span><div class="art" id="artAtk"></div><p id="capAtk"></p></div>
+      <div class="mid"><svg width="56" height="20" viewBox="0 0 56 20" fill="none" aria-hidden="true"><path d="M2 10h48M42 3l8 7-8 7" stroke="#4FE3A0" stroke-width="2.5"/></svg><b id="midVal">–</b><span id="midLbl">mean time<br>to restore</span></div>
+      <div class="pane rec" id="paneRec"><span class="label" style="color:var(--safe)" id="recLabel">● RECOVERED</span><div class="art" id="artRec"></div><p id="capRec"></p></div>
+    </div>
+    <div class="stats" id="thStats"></div>
+  </section>
+
+  <aside id="defPanel" class="panel">
+    <span class="label">DEFENDER</span>
+    <div class="def-top"><div id="radar"></div><div style="display:flex;flex-direction:column;gap:6px"><span id="defState">…</span><span id="defLines"></span></div></div>
+    <div class="duo"><div><span class="label" style="letter-spacing:.06em">RESTORED</span><b id="nRestored" style="color:var(--safe)">0</b></div><div><span class="label" style="letter-spacing:.06em">QUARANTINED</span><b id="nQuar" style="color:var(--threat-ink)">0</b></div></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <span class="label" style="letter-spacing:.1em">SAME ATTACK, TWO RULES</span>
+      <div class="cmp"><div class="t"><span>Behaviour-based (this Defender)</span><span id="cmpA" style="color:var(--safe)">–</span></div><div class="bar"><i id="barA" style="width:0;background:var(--safe)"></i></div></div>
+      <div class="cmp"><div class="t"><span>Speed-only rule (&gt;25 ops/s)</span><span id="cmpB" style="color:var(--threat-ink)">–</span></div><div class="bar"><i id="barB" style="width:0;background:var(--threat)"></i></div></div>
+    </div>
+    <div class="btnrow" style="margin-top:auto">
+      <button class="btn mono" id="btnDef">ARM</button>
+      <button class="btn mono" id="btnBenign" data-a="benign">BENIGN TEST</button>
+    </div>
+  </aside>
+</div>
+
+<section style="display:flex;flex-direction:column;gap:12px">
+  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 class="label">LAUNCH A SIMULATION</h2><span class="hint">Click an emblem to preview it in the theatre</span></div>
+  <div class="cards" id="cards"></div>
+</section>
+
+<div class="ops">
+  <section class="panel">
+    <h2 class="label">01 · PREPARE</h2>
+    <button class="btn big" data-a="setup" data-confirm="setup"><span>Setup sandbox</span><small>Fresh copies of your files from test_corpus/</small></button>
+    <button class="btn big" data-a="safety"><span>Test guardrail</span><small>Proves nothing can escape the sandbox</small></button>
+    <button class="btn big" data-a="cleanup" data-confirm="cleanup"><span>Clean up</span><small id="cleanHint">Empty quarantine and alert log</small></button>
+  </section>
+  <section class="panel">
+    <h2 class="label">02 · RECOVER</h2>
+    <label class="f">Run ID<input id="runId" placeholder="Run ID" autocomplete="off"></label>
+    <div class="btnrow">
+      <button class="btn" data-a="recover">Verify SHA &amp; recover</button>
+      <button class="btn safe" data-a="unlock_all" data-confirm="unlock" style="display:flex;align-items:center;justify-content:center;gap:8px"><svg width="14" height="16" viewBox="0 0 14 16" fill="none" aria-hidden="true"><path d="M3.5 7V4.5a3.5 3.5 0 0 1 7 0V5" stroke="currentColor" stroke-width="1.8"/><rect x="1" y="7" width="12" height="8" fill="currentColor"/></svg>Unlock all</button>
+    </div>
+    <span class="hint">Unlock all tries every escrowed key, newest first, and checks each file's SHA-256 against the original.</span>
+  </section>
+  <section class="panel">
+    <h2 class="label">03 · EVALUATE</h2>
+    <button class="btn fill-safe big" data-a="full_eval" data-confirm="full"><span style="font-family:var(--disp);font-weight:700;font-size:18px">Run full evaluation</span><small>Setup → 4 attacks → benign test, results saved</small></button>
+    <div class="btnrow">
+      <a class="btn" id="csvLink" href="/results.csv" download>Export results.csv</a>
+      <button class="btn" data-a="rules">Rule report</button>
+    </div>
+  </section>
+</div>
+
+<div class="feeds">
+  <section class="panel" style="flex:3 1 520px;min-width:0">
+    <div class="feed-h"><h2 class="label">LIVE ALERTS</h2><span>newest first</span></div>
+    <div id="alerts"></div>
+  </section>
+  <section class="panel" style="flex:2 1 380px;min-width:0">
+    <div class="feed-h"><h2 class="label">CONSOLE</h2><span id="jobState">ready</span></div>
+    <pre id="console"></pre>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="feed-h"><h2 class="label">EVALUATION HISTORY · results.csv</h2><span>saved after every evaluation</span></div>
+  <div style="overflow-x:auto"><table><thead><tr><th>TIME</th><th>RUN</th><th>ATTACK</th><th>DETECTED</th><th>MEAN TIME</th><th>INCIDENT AFTER</th><th>LEFT DAMAGED</th><th>FALSE POS.</th><th>SPEED-ONLY</th></tr></thead><tbody id="hist"></tbody></table></div>
+</section>
+
+<footer><span id="foot">refreshes every second</span><span>Phone: python gui.py --lan</span></footer>
+</div>
+
+<div class="veil" id="veil"><div class="dialog" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <span class="label" id="dlgKicker"></span><h2 id="dlgTitle"></h2><p id="dlgBody"></p>
+  <div class="btnrow"><button class="btn" id="dlgNo">Cancel</button><button class="btn" id="dlgYes">OK</button></div>
+</div></div>
+
+<div class="veil" id="off"><svg width="56" height="56" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5v6M4.2 3.8a5.5 5.5 0 1 0 7.6 0" stroke="#4A5C54" stroke-width="1.4" stroke-linecap="round"/></svg><h2>SRBS is off</h2><p id="offMsg">You can close this tab.</p><span class="label" style="letter-spacing:.06em">Start again: double-click Start SRBS.bat</span></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+const T = "__TOKEN__";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const q = path => path + (path.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(T);
+
+/* ---------- emblems (attack / recovered) ---------- */
+const S = (inner, extra="") => `<svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${inner}</svg>`;
+const EMB = {
+ burst: {
+  atk: S(`<g class="rays" stroke="#FF7A45" stroke-width="3"><path d="M60 16v9M60 120v-6M16 74h9M104 74h-9M29 43l6 6M91 43l-6 6M29 105l6-6M91 105l-6-6"/></g><g class="slam"><path d="M45 58V46a15 15 0 0 1 30 0v12" stroke="#FF7A45" stroke-width="6"/></g><rect x="35" y="58" width="50" height="38" rx="5" fill="#2A160D" stroke="#FF7A45" stroke-width="5"/><circle cx="60" cy="74" r="5" fill="#FF7A45"/><path d="M60 78v7" stroke="#FF7A45" stroke-width="4"/>`),
+  rec: S(`<g class="lift"><path d="M45 58V38a15 15 0 0 1 30 0v4" stroke="#4FE3A0" stroke-width="6"/></g><rect x="35" y="58" width="50" height="38" rx="5" fill="#0F2A1F" stroke="#4FE3A0" stroke-width="5"/><path d="M50 77l7 7 14-14" stroke="#4FE3A0" stroke-width="5"/>`)},
+ stealth: {
+  atk: S(`<path d="M10 96 C30 96 40 80 56 82 S78 74 82 66" stroke="#3A2418" stroke-width="2" stroke-dasharray="2 5"/>${[[14,98,0],[26,90,.45],[40,88,.9],[54,80,1.35],[68,78,1.8]].map(([x,y,d])=>`<ellipse class="step" cx="${x}" cy="${y}" rx="3" ry="5" fill="#FF7A45" style="animation-delay:${d}s"/>`).join("")}<path d="M76 22h22l10 10v40H76Z" fill="#141B19" stroke="#93A69D" stroke-width="3"/><path d="M98 22v10h10M83 42h18M83 52h18M83 62h12" stroke="#93A69D" stroke-width="2.5"/><g class="step" style="animation-delay:2.1s"><circle cx="104" cy="74" r="11" fill="#2A160D" stroke="#FF7A45" stroke-width="2.5"/><path d="M100 74v-3a4 4 0 0 1 8 0v3M99 74h10v6H99Z" stroke="#FF7A45" stroke-width="2"/></g>`),
+  rec: S(`<path d="M12 60c14-20 31-30 48-30s34 10 48 30c-14 20-31 30-48 30S26 80 12 60Z" stroke="#4FE3A0" stroke-width="4" fill="#0F2A1F"/><circle cx="60" cy="60" r="15" stroke="#4FE3A0" stroke-width="4"/><circle class="blink" cx="60" cy="60" r="6" fill="#4FE3A0"/><g opacity=".35" fill="#93A69D"><ellipse cx="22" cy="104" rx="2.5" ry="4"/><ellipse cx="34" cy="100" rx="2.5" ry="4"/><ellipse cx="46" cy="104" rx="2.5" ry="4"/></g><text x="84" y="108" fill="#4FE3A0" font-family="IBM Plex Mono, monospace" font-size="9">SEEN</text>`)},
+ wiper: {
+  atk: S(`<rect x="28" y="14" width="64" height="92" rx="3" fill="#141B19" stroke="#93A69D" stroke-width="3"/>${[["M40 32h40",0],["M40 46h40",.35],["M40 60h32",.7],["M40 74h40",1.05],["M40 88h24",1.4]].map(([d,t])=>`<path class="erase" d="${d}" stroke="#E6EEE9" stroke-width="4" style="animation-delay:${t}s"/>`).join("")}<rect class="sweep" x="22" y="24" width="76" height="5" fill="#FF7A45"/><text x="60" y="118" text-anchor="middle" fill="#FF8F5E" font-family="IBM Plex Mono, monospace" font-size="9">00 00 00 00</text>`),
+  rec: S(`<rect x="28" y="14" width="64" height="92" rx="3" fill="#0F2A1F" stroke="#4FE3A0" stroke-width="3"/><path d="M40 32h40M40 46h40M40 60h32M40 74h40M40 88h24" stroke="#E6EEE9" stroke-width="4"/><circle cx="92" cy="98" r="17" fill="#0D1512"/><g class="spin" style="transform-origin:92px 98px"><path d="M80 98a12 12 0 1 0 4-9" stroke="#4FE3A0" stroke-width="3.5"/><path d="M82 82v8h8" stroke="#4FE3A0" stroke-width="3.5"/></g>`)},
+ exfiltrate: {
+  atk: S(`<path d="M8 50h18l6 7h28v41H8Z" fill="#141B19" stroke="#93A69D" stroke-width="3"/><path d="M60 52 C80 40 88 34 100 26" stroke="#3A2418" stroke-width="2" stroke-dasharray="3 5"/>${[0,.63,1.26].map(d=>`<rect class="fly" x="36" y="60" width="13" height="16" fill="#2A160D" stroke="#FF7A45" stroke-width="2.5" style="animation-delay:${d}s"/>`).join("")}<path d="M98 12h14v30H98M104 20l8 7-8 7" stroke="#FF7A45" stroke-width="3"/>`),
+  rec: S(`<path d="M6 50h18l6 7h28v41H6Z" fill="#0F2A1F" stroke="#4FE3A0" stroke-width="3"/><rect x="16" y="66" width="12" height="15" fill="#0F2A1F" stroke="#4FE3A0" stroke-width="2"/><rect x="34" y="66" width="12" height="15" fill="#0F2A1F" stroke="#4FE3A0" stroke-width="2"/><rect x="72" y="40" width="40" height="58" fill="#141B19" stroke="#93A69D" stroke-width="3"/><path d="M82 40v58M92 40v58M102 40v58" stroke="#93A69D" stroke-width="2.5"/><rect class="lift" x="86" y="62" width="12" height="15" fill="#2A160D" stroke="#FF7A45" stroke-width="2"/><text x="92" y="112" text-anchor="middle" fill="#93A69D" font-family="IBM Plex Mono, monospace" font-size="8">QUARANTINE</text>`)}
+};
+const KEY = S(`<g class="open"><path d="M42 54V40a18 18 0 0 1 36 0v14" stroke="#4FE3A0" stroke-width="6"/></g><rect x="30" y="54" width="60" height="44" rx="5" fill="#0F2A1F" stroke="#4FE3A0" stroke-width="5"/><g class="insert"><path d="M36 76h20M50 76v6M45 76v5" stroke="#E6EEE9" stroke-width="4"/><circle cx="31" cy="76" r="6" stroke="#E6EEE9" stroke-width="4"/></g>`);
+const STILL_LOCK = S(`<path d="M45 58V46a15 15 0 0 1 30 0v12" stroke="#4A5C54" stroke-width="6"/><rect x="35" y="58" width="50" height="38" rx="5" fill="#141B19" stroke="#4A5C54" stroke-width="5"/><circle cx="60" cy="74" r="5" fill="#4A5C54"/>`);
+const RADAR_ON = `<svg viewBox="0 0 120 120" width="120" height="120" fill="none" aria-hidden="true"><circle cx="60" cy="60" r="54" stroke="#22302B" stroke-width="1.5"/><circle cx="60" cy="60" r="36" stroke="#22302B" stroke-width="1.5"/><circle cx="60" cy="60" r="18" stroke="#22302B" stroke-width="1.5"/><path d="M6 60h108M60 6v108" stroke="#1A2420"/><g class="spin"><path d="M60 60 L60 6 A54 54 0 0 1 98 22 Z" fill="#4FE3A0" fill-opacity=".14"/><path d="M60 60V6" stroke="#4FE3A0" stroke-width="2"/></g><circle class="blink" cx="86" cy="40" r="3.5" fill="#FF7A45"/><circle cx="38" cy="80" r="3" fill="#4FE3A0"/><circle cx="60" cy="60" r="3" fill="#4FE3A0"/></svg>`;
+const RADAR_OFF = `<svg viewBox="0 0 120 120" width="120" height="120" fill="none" aria-hidden="true"><circle cx="60" cy="60" r="54" stroke="#22302B" stroke-width="1.5" stroke-dasharray="4 6"/><circle cx="60" cy="60" r="36" stroke="#22302B" stroke-width="1.5"/><path d="M60 60V6" stroke="#4A5C54" stroke-width="2"/><circle cx="60" cy="60" r="3" fill="#4A5C54"/></svg>`;
+const RADAR_ALERT = `<svg viewBox="0 0 120 120" width="120" height="120" fill="none" aria-hidden="true"><circle class="ring" cx="60" cy="60" r="34" stroke="#FF7A45" stroke-width="3"/><circle class="ring" cx="60" cy="60" r="34" stroke="#FF7A45" stroke-width="3" style="animation-delay:.9s"/><path d="M60 34 L86 80 H34 Z" fill="#2A160D" stroke="#FF7A45" stroke-width="4" stroke-linejoin="round"/><path d="M60 50v14" stroke="#FF7A45" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="72" r="3" fill="#FF7A45"/></svg>`;
+
+const A = {
+ burst:      {name:"Burst", num:"01", tag:"encrypts everything, no delay", desc:"Encrypts every file as fast as it can. Loud, fast, classic ransomware.", atk:"A padlock slams shut on each file in a rapid burst of encryptions.", rec:"Each file is restored from the vault the moment it is hit. The padlock springs open."},
+ stealth:    {name:"Stealth", num:"02", tag:"0.8 s between files", desc:"Encrypts slowly, one file every 0.8 s, to slip under speed-based rules.", atk:"Quiet footsteps creep toward the files, one at a time, too slow for speed rules.", rec:"The Defender's 2-minute memory notices the pattern. Every step was seen."},
+ wiper:      {name:"Wiper", num:"03", tag:"headers overwritten with zeros", desc:"Overwrites file headers with null bytes. Sabotage, no ransom.", atk:"A scan line sweeps the document, zeroing it out line by line.", rec:"The broken header and zero run give it away. The document is rewritten from the vault."},
+ exfiltrate: {name:"Exfiltration", num:"04", tag:"copy out, then tamper", desc:"Copies files to a staging folder, then tampers with the originals.", atk:"Files slip out of the folder toward an exit, one after another.", rec:"Originals are back in their folder. The stolen copies sit in quarantine as evidence."}
+};
+
+/* ---------- attack cards ---------- */
+$("#cards").innerHTML = Object.entries(A).map(([id, a]) => `
+  <div class="card" data-card="${id}">
+    <button class="pick" data-preview="${id}" aria-label="Preview ${a.name} in the theatre">${EMB[id].atk}<div><b>${a.name}</b><span>${a.desc}</span></div></button>
+    <div class="foot"><code>--profile ${id}</code><button class="btn fill-threat mono" data-a="run_${id}">LAUNCH</button></div>
+  </div>`).join("");
+
+/* ---------- actions ---------- */
+let S0 = null, preview = null, typedRun = false, theatreKey = "", radarKey = "", wasExternal = false, shuttingDown = false;
+$("#runId").addEventListener("input", () => typedRun = true);
+$("#csvLink").href = q("/results.csv");
+
+const CONFIRM = {
+  setup:   {kicker:"SETUP SANDBOX", title:"Wipe and refill the sandbox?", body:"Everything in sandbox_dir is deleted, then fresh copies of your files are copied in from test_corpus/. The corpus itself is never touched.", yes:"Reset sandbox", cls:"fill-safe"},
+  cleanup: {kicker:"CLEAN UP", title:"Empty the quarantine and alert log?", body:"Quarantined ransom notes and stolen copies are deleted, and the live alert list starts fresh. results.csv and the key escrow are kept.", yes:"Clean up", cls:"fill-safe"},
+  unlock:  {kicker:"UNLOCK ALL", title:"Unlock every file?", body:"Every escrowed key is tried on each locked file, newest first, and each recovery is checked against its original SHA-256.", yes:"Unlock all", cls:"fill-safe"},
+  full:    {kicker:"FULL EVALUATION", title:"Run the full evaluation?", body:"The sandbox is reset before each attack. Burst, Stealth, Wiper and Exfiltration run with the Defender armed, then the benign test. Takes about a minute; every result is saved to results.csv.", yes:"Run it", cls:"fill-safe"},
+  shutdown:{kicker:"SHUT DOWN", title:"Stop SRBS?", body:"The Defender stops watching and this page goes offline. Your terminal returns to the prompt; no Ctrl+C needed.", yes:"Shut down", cls:"fill-threat", danger:true}
+};
+function confirmBox(kind){
+  const c = CONFIRM[kind];
+  return new Promise(res => {
+    $("#dlgKicker").textContent = c.kicker; $("#dlgTitle").textContent = c.title; $("#dlgBody").textContent = c.body;
+    $("#dlg").className = "dialog" + (c.danger ? " danger" : "");
+    $("#dlgKicker").style.color = c.danger ? "#FF9A70" : "";
+    const yes = $("#dlgYes"), no = $("#dlgNo");
+    yes.textContent = c.yes; yes.className = "btn " + c.cls;
+    $("#veil").classList.add("on"); yes.focus();
+    const done = v => { $("#veil").classList.remove("on"); yes.onclick = no.onclick = null; res(v); };
+    yes.onclick = () => done(true); no.onclick = () => done(false);
+  });
+}
+$("#veil").addEventListener("keydown", e => { if (e.key === "Escape") $("#dlgNo").click(); });
+
+function toast(msg, color="#4FE3A0"){
+  const t = document.createElement("div"); t.className = "toast";
+  t.innerHTML = `<span class="dot" style="background:${color}"></span><span>${esc(msg)}</span>`;
+  $("#toasts").appendChild(t); setTimeout(() => t.remove(), 6000);
+}
+async function post(action, extra=""){
+  try {
+    const r = await fetch(q(`/api/action?action=${action}${extra}`), {method:"POST"}).then(r => r.json());
+    if (!r.ok) toast(r.msg, "#FF7A45");
+  } catch { toast("The GUI server is not reachable.", "#FF7A45"); }
+  refresh();
+}
+document.addEventListener("click", async e => {
+  const pv = e.target.closest("[data-preview]");
+  if (pv) { preview = pv.dataset.preview; render(); return; }
+  const b = e.target.closest("button[data-a]");
+  if (!b || b.disabled) return;
+  if (b.dataset.confirm && !(await confirmBox(b.dataset.confirm))) return;
+  const a = b.dataset.a;
+  if (a.startsWith("run_")) preview = a.slice(4);
+  if (a === "recover") return post(a, `&run_id=${encodeURIComponent($("#runId").value)}`);
+  post(a);
+});
+$("#btnDef").onclick = () => post(S0 && S0.defender.running ? "defender_stop" : "defender_start");
+$("#btnShutdown").onclick = async () => {
+  if (!(await confirmBox("shutdown"))) return;
+  shuttingDown = true;
+  const restored = S0 ? S0.defender.restored : 0;
+  try { await fetch(q("/api/action?action=shutdown"), {method:"POST"}); } catch {}
+  $("#offMsg").innerHTML = `Defender stopped · ${restored} files restored this session.<br>You can close this tab.`;
+  $("#off").classList.add("on");
+};
+
+/* ---------- rendering ---------- */
+const ACTION_LABEL = {restored:"RESTORED", incident_mode:"INCIDENT", protected:"PROTECTED", logged_only:"LOGGED", vault_copy_kept:"KEPT", RESTORE_FAILED:"FAILED"};
+function latestFor(profile){
+  if (!S0) return null;
+  if (S0.eval && S0.eval.profile === profile) return {rate:S0.eval.detection_rate_pct, caught:`${S0.eval.detected} / ${S0.eval.malicious_actions}`, ttd:S0.eval.mean_time_to_detect_s, inc:S0.eval.incident_declared_after_s, dmg:S0.eval.files_still_damaged.length, speed:S0.eval.speed_only_rule_pct};
+  const h = S0.history.find(r => r.profile === profile);
+  return h ? {rate:h.detection_rate_pct, caught:`${h.detected} / ${h.malicious_actions}`, ttd:h.mean_time_to_detect_s, inc:h.incident_after_s, dmg:h.files_still_damaged, speed:h.speed_only_rule_pct} : null;
+}
+function render(){
+  if (!S0) return;
+  const s = S0, d = s.defender, job = s.job;
+  const busy = job.running;
+  const sel = preview || s.last_attack || "burst";
+  const a = A[sel] || A.burst;
+  const attackingNow = busy && (job.name === "run_" + sel || job.name === "full_eval");
+  const unlocking = busy && (job.name === "unlock_all" || job.name === "recover");
+  const damaged = s.damaged.length;
+
+  // header chips
+  const sbState = damaged ? ["#FF7A45", `Compromised · ${damaged} locked`] : s.exfil ? ["#FF7A45", "Stolen copies present"] : s.note ? ["#FF7A45", "Ransom note present"] : ["#4FE3A0", `Clean · ${s.files} files`];
+  $("#sbDot").style.background = sbState[0]; $("#sbVal").textContent = sbState[1]; $("#sbVal").style.color = damaged ? "#FF8F5E" : "";
+  $("#defDot").style.background = !d.running ? "#4A5C54" : d.incident ? "#FF7A45" : "#4FE3A0";
+  $("#defDot").className = "dot round" + (d.running ? " blink" : "");
+  $("#defVal").textContent = !d.running ? "Off" : d.incident ? "High alert" : "Armed";
+  $("#defVal").style.color = !d.running ? "#93A69D" : d.incident ? "#FF8F5E" : "#4FE3A0";
+  $("#runVal").textContent = s.run_id ? `${s.run_id} · ${s.last_attack || "–"}` : "–";
+
+  // theatre
+  let phase = unlocking ? "unlock" : attackingNow ? "attack" : (s.last_attack === sel && damaged && !d.running) ? "damaged" : "rest";
+  const key = sel + "|" + phase;
+  if (key !== theatreKey) {
+    theatreKey = key;
+    $("#thName").textContent = phase === "unlock" ? "Unlock all" : a.name;
+    $("#thTag").textContent = phase === "unlock" ? "trying every escrowed key" : a.tag;
+    $("#artAtk").innerHTML = phase === "unlock" ? KEY : EMB[sel].atk;
+    $("#capAtk").textContent = phase === "unlock" ? "A key slides in and turns: every escrowed key is tried, newest first." : a.atk;
+    $("#atkLabel").textContent = phase === "unlock" ? "● UNLOCKING" : phase === "attack" ? "● ATTACK RUNNING" : "● UNDER ATTACK";
+    $("#atkLabel").style.color = phase === "unlock" ? "#4FE3A0" : "";
+    $("#paneAtk").classList.toggle("live", phase === "attack");
+    if (phase === "damaged") {
+      $("#artRec").innerHTML = STILL_LOCK; $("#recLabel").textContent = "● NOT RECOVERED"; $("#recLabel").style.color = "#93A69D";
+      $("#paneRec").classList.add("dim");
+    } else {
+      $("#artRec").innerHTML = EMB[sel].rec; $("#recLabel").textContent = phase === "attack" ? (d.running ? "● DEFENDING" : "● NO DEFENDER") : "● RECOVERED"; $("#recLabel").style.color = "";
+      $("#paneRec").classList.remove("dim");
+    }
+  }
+  $("#capRec").textContent = phase === "damaged" ? `${damaged} file${damaged > 1 ? "s" : ""} still locked: the Defender was off. Use Unlock all to recover them.` : a.rec;
+  const L = latestFor(sel);
+  $("#midVal").textContent = L && L.ttd ? `${L.ttd} s` : "–";
+  const stats = [["MALICIOUS ACTIONS", L ? L.caught.split(" / ")[1] : "–"], ["CAUGHT", L ? L.caught : "–"], ["INCIDENT AFTER", L && L.inc ? `${L.inc} s` : "–"], ["LEFT DAMAGED", L ? L.dmg : "–"]];
+  $("#thStats").innerHTML = stats.map(([k, v]) => `<div class="stat"><span class="label" style="letter-spacing:.1em">${k}</span><b>${esc(v)}</b></div>`).join("");
+  document.querySelectorAll(".card").forEach(c => c.classList.toggle("sel", c.dataset.card === sel));
+
+  // defender panel
+  const rk = !d.running ? "off" : d.incident ? "alert" : "on";
+  if (rk !== radarKey) { radarKey = rk; $("#radar").innerHTML = rk === "off" ? RADAR_OFF : rk === "alert" ? RADAR_ALERT : RADAR_ON; }
+  $("#defState").textContent = !d.running ? "OFF" : d.incident ? "HIGH ALERT" : "ARMED";
+  $("#defState").style.color = !d.running ? "#93A69D" : d.incident ? "#FF8F5E" : "#4FE3A0";
+  $("#defLines").innerHTML = d.running
+    ? `Watching ${s.files} files<br>${d.canaries} canaries planted${d.external ? "<br>started from a terminal" : ""}`
+    : "Not watching.<br>Attacks now will damage files.";
+  $("#nRestored").textContent = d.restored; $("#nQuar").textContent = d.quarantined;
+  $("#btnDef").textContent = d.running ? "DISARM" : "ARM";
+  $("#btnDef").className = "btn mono" + (d.running ? "" : " safe");
+  const rate = L ? Number(L.rate) : null, speed = s.speed_only_pct ?? (L ? Number(L.speed) : null);
+  $("#cmpA").textContent = rate != null && !isNaN(rate) ? rate + "%" : "–"; $("#barA").style.width = (rate || 0) + "%";
+  $("#cmpB").textContent = speed != null && !isNaN(speed) ? speed + "%" : "–"; $("#barB").style.width = (speed || 0) + "%";
+  if (d.external && !wasExternal) toast("A Defender started from a terminal was found. It now shows here and Disarm works.");
+  wasExternal = d.external;
+
+  // buttons
+  document.querySelectorAll("button[data-a]").forEach(b => b.disabled = busy);
+  $("#btnBenign").disabled = busy || !!s.benign_block; $("#btnBenign").title = s.benign_block || "python benign_workload.py";
+  if (!typedRun) $("#runId").value = s.run_id || "";
+  $("#cleanHint").textContent = `Empty quarantine (${s.quarantine_files} files) and alert log`;
+
+  // alerts
+  $("#alerts").innerHTML = s.alerts.length ? s.alerts.map(al => {
+    const act = al.action.split(":")[0];
+    const color = act === "restored" ? "#4FE3A0" : al.severity === "INFO" ? "#4A5C54" : "#FF8F5E";
+    const label = act.startsWith("quarantined") ? "QUARANTINED" : (ACTION_LABEL[act] || act.toUpperCase());
+    const path = al.event === "INCIDENT_DECLARED" ? "INCIDENT DECLARED" : al.path;
+    return `<div class="al"><span class="tm">${esc(new Date(al.timestamp).toLocaleTimeString([], {hour12:false}))}</span><span class="dot" style="width:10px;height:10px;background:${color}"></span><div style="display:flex;flex-direction:column;gap:3px;min-width:0"><span class="p">${esc(path)}</span><span class="w">${esc(al.reasons.join(" · "))}</span></div><span class="act" style="color:${color}">${esc(label)}</span></div>`;
+  }).join("") : `<div class="empty">${d.running ? "Watching… no alerts yet. Launch an attack." : "Arm the Defender, then launch an attack."}</div>`;
+
+  // console
+  const con = $("#console"), atEnd = con.scrollTop + con.clientHeight >= con.scrollHeight - 30;
+  con.textContent = job.output; if (atEnd) con.scrollTop = con.scrollHeight;
+  $("#jobState").textContent = busy ? `running: ${job.name}…` : "ready"; $("#jobState").style.color = busy ? "#FF8F5E" : "";
+
+  // history
+  $("#hist").innerHTML = s.history.length ? s.history.map(h => `<tr><td style="color:var(--muted)">${esc((h.timestamp || "").slice(11, 16))}</td><td style="color:var(--muted)">${esc(h.run_id)}</td><td class="n">${esc(h.profile === "exfiltrate" ? "Exfiltration" : h.profile.charAt(0).toUpperCase() + h.profile.slice(1))}</td><td style="color:var(--safe)">${h.profile === "benign" ? "8 normal actions" : esc(`${h.detected}/${h.malicious_actions} · ${h.detection_rate_pct}%`)}</td><td>${h.mean_time_to_detect_s ? esc(h.mean_time_to_detect_s + " s") : "—"}</td><td>${h.incident_after_s ? esc(h.incident_after_s + " s") : "—"}</td><td>${esc(h.files_still_damaged)}</td><td>${esc(h.false_positives)}</td><td style="color:var(--threat-ink)">${h.speed_only_rule_pct ? esc(h.speed_only_rule_pct + "%") : "—"}</td></tr>`).join("")
+    : `<tr><td colspan="9" style="color:var(--muted);font-family:var(--sans)">No evaluations yet. Arm the Defender and launch an attack, or click Run full evaluation.</td></tr>`;
+}
+
+async function refresh(){
+  if (shuttingDown) return;
+  try { S0 = await fetch(q("/api/status")).then(r => r.json()); }
+  catch { $("#offMsg").innerHTML = "The connection to the SRBS server was lost.<br>It may have been stopped from the terminal."; $("#off").classList.add("on"); return; }
+  $("#off").classList.remove("on");
+  render();
+}
+if (new URLSearchParams(location.search).get("notice") === "already-running") toast("SRBS was already running, so this existing window was opened instead of a second copy.", "#FF7A45");
+refresh(); setInterval(refresh, 1000);
+</script>
+</body>
+</html>

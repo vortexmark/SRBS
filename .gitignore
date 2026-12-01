@@ -1,0 +1,16 @@
+venv/
+__pycache__/
+.srbs_shadow_vault/
+.srbs_quarantine/
+.srbs_maintenance
+.srbs_generation
+.srbs_defender.json
+.srbs_defender_stop
+defender_alerts.jsonl
+defender_output.log
+telemetry.json
+srbs_dashboard.html
+dashboard.html
+sandbox_dir/
+key_escrow.json
+results.csv

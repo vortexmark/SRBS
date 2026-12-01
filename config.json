@@ -1,0 +1,57 @@
+{
+    "sandbox_root": "sandbox_dir",
+    "test_corpus": "test_corpus",
+    "escrow_file": "key_escrow.json",
+    "telemetry_file": "telemetry.json",
+    "artifact_extension": ".srbs_sim",
+    "target_extensions": [],
+    "profiles": {
+        "burst": {
+            "delay_seconds": 0.0,
+            "mode": "full",
+            "drop_note": true,
+            "description": "Ransomware: High-speed full file encryption"
+        },
+        "stealth": {
+            "delay_seconds": 0.8,
+            "mode": "full",
+            "drop_note": false,
+            "description": "Ransomware: Slow encryption to evade velocity rules"
+        },
+        "wiper": {
+            "delay_seconds": 0.0,
+            "mode": "wiper",
+            "partial_bytes": 512,
+            "drop_note": true,
+            "description": "Sabotage Malware: Destroys file headers with null bytes"
+        },
+        "exfiltrate": {
+            "delay_seconds": 0.05,
+            "mode": "exfiltrate",
+            "drop_note": false,
+            "description": "Spyware: Steals copies of files into a staging folder"
+        }
+    },
+    "defender": {
+        "vault_dir": ".srbs_shadow_vault",
+        "quarantine_dir": ".srbs_quarantine",
+        "alert_log": "defender_alerts.jsonl",
+        "entropy_jump": 1.0,
+        "entropy_floor": 7.2,
+        "min_entropy_size": 1024,
+        "null_run_bytes": 256,
+        "sample_bytes": 65536,
+        "settle_seconds": 0.15,
+        "burst_window_s": 10,
+        "burst_count": 3,
+        "slow_window_s": 120,
+        "slow_count": 4,
+        "incident_cooldown_s": 30,
+        "exfil_bulk_count": 3,
+        "exfil_window_s": 30,
+        "canary_files": [
+            "documents/~$Budget_2026_FINAL.docx",
+            "data/00_payroll_backup.csv"
+        ]
+    }
+}
