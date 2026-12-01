@@ -20,7 +20,11 @@ SANDBOX = BASE_DIR / CFG.get("sandbox_root", "sandbox_dir")
 ALERTS = BASE_DIR / CFG.get("defender", {}).get("alert_log", "defender_alerts.jsonl")
 
 
+STEPS = []
+
+
 def step(msg):
+    STEPS.append(msg)
     print(f"  [benign] {msg}")
     time.sleep(0.4)
 
@@ -35,10 +39,13 @@ def main():
             f.write("2026-12-01 INFO: Backup job completed.\n" * 5)
         step("appended lines to system_logs.txt")
 
+    # Works whether or not an earlier run already renamed the report
     rep = SANDBOX / "documents" / "quarterly_report.txt"
-    if rep.exists():
-        rep.write_text(rep.read_text(encoding="utf-8").replace("Q3", "Q4"), encoding="utf-8")
-        step("edited quarterly_report.txt (Q3 -> Q4)")
+    final = rep.with_name("quarterly_report_final.txt")
+    current = rep if rep.exists() else final
+    if current.exists():
+        current.write_text(current.read_text(encoding="utf-8").replace("Q3", "Q4"), encoding="utf-8")
+        step(f"edited {current.name} (Q3 -> Q4)")
 
     csv = SANDBOX / "data" / "employee_records.csv"
     if csv.exists():
@@ -62,8 +69,12 @@ def main():
         shutil.copy2(img, SANDBOX / "images" / "network_diagram_v2.png")
         step("made ONE copy of network_diagram.png")
 
-    rep.rename(rep.with_name("quarterly_report_final.txt"))
-    step("renamed quarterly_report.txt -> quarterly_report_final.txt")
+    if rep.exists() and not final.exists():
+        rep.rename(final)
+        step("renamed quarterly_report.txt -> quarterly_report_final.txt")
+    elif final.exists() and not rep.exists():
+        final.rename(rep)
+        step("renamed quarterly_report_final.txt -> quarterly_report.txt")
 
     notes.unlink()
     step("deleted meeting_notes.txt")
@@ -75,7 +86,7 @@ def main():
             a = json.loads(line)
             if datetime.fromisoformat(a["timestamp"]) >= start and a["severity"] != "INFO":
                 acting.append(a)
-    print(f"\n[=] Benign actions: 8 | Defender interventions (false positives): {len(acting)}")
+    print(f"\n[=] Benign actions: {len(STEPS)} | Defender interventions (false positives): {len(acting)}")
     save_row({"run_id": "benign-" + start.strftime("%H%M%S"), "profile": "benign",
               "malicious_actions": 0, "detected": "", "files_still_damaged": 0,
               "false_positives": len(acting)})
