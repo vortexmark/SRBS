@@ -66,6 +66,15 @@ MAINT_FLAG = BASE_DIR / ".srbs_maintenance"  # written by Setup while it resets 
 GEN_FILE = BASE_DIR / ".srbs_generation"     # Setup writes a new ID on every reset
 HEARTBEAT = BASE_DIR / ".srbs_defender.json"  # lets the GUI see a Defender started anywhere
 STOP_FLAG = BASE_DIR / ".srbs_defender_stop"  # the GUI creates this to stop that Defender
+SLOWMO_FLAG = BASE_DIR / ".srbs_slowmo"       # demo only: pause before repairing, so people can watch
+
+
+def slowmo_delay() -> float:
+    """Seconds to wait before repairing (0 = normal). Never on during evaluations."""
+    try:
+        return float(json.loads(SLOWMO_FLAG.read_text(encoding="utf-8")).get("restore_delay_s", 2.0))
+    except (OSError, ValueError):
+        return 0.0
 
 ENTROPY_JUMP = DCFG.get("entropy_jump", 1.0)          # bits/byte rise vs baseline
 ENTROPY_FLOOR = DCFG.get("entropy_floor", 7.2)        # "looks random" level
@@ -322,6 +331,18 @@ class Defender:
         return str(dest.relative_to(BASE_DIR))
 
     # ---------- correlation ----------
+    def later(self, fn):
+        """Run fn now, or after the slow-motion pause (demo mode) without blocking other files."""
+        delay = slowmo_delay()
+        if not delay:
+            fn()
+            return
+
+        def run():
+            with self.lock:
+                fn()
+        threading.Timer(delay, run).start()
+
     def incident_active(self) -> bool:
         return time.time() < self.incident_until
 
@@ -432,9 +453,14 @@ class Defender:
             if base is None:
                 if p.suffix.lower() in NOTE_EXTS and NOTE_NAME.search(p.stem):
                     self.record_suspicious()
-                    where = self.quarantine(p)
-                    self.alert("FILE_CREATED", rel, ["ransom_note"], f"quarantined:{where}",
-                               ground_truth=b"SRBS" in prof.head[:200])
+                    gt = b"SRBS" in prof.head[:200]
+
+                    def q_note():
+                        if p.exists():
+                            where = self.quarantine(p)
+                            self.alert("FILE_CREATED", rel, ["ransom_note"], f"quarantined:{where}",
+                                       ground_truth=gt)
+                    self.later(q_note)
                     return
                 if prof.fp in self.by_fp and self.by_fp[prof.fp] != rel:
                     self.handle_duplicate(p, rel, self.by_fp[prof.fp], prof)
@@ -473,11 +499,15 @@ class Defender:
                 return
 
             self.record_suspicious()
-            ok = self.restore(rel)
             sev = "CRITICAL" if "canary_tripped" in reasons else "HIGH"
-            self.alert("FILE_MODIFIED", rel, reasons, "restored" if ok else "RESTORE_FAILED",
-                       sev, entropy_before=round(base.entropy, 4),
-                       entropy_after=round(new_ent, 4), ground_truth=ground_truth(prof))
+            gt, before = ground_truth(prof), round(base.entropy, 4)
+
+            def repair():
+                ok = self.restore(rel)
+                self.alert("FILE_MODIFIED", rel, reasons, "restored" if ok else "RESTORE_FAILED",
+                           sev, entropy_before=before, entropy_after=round(new_ent, 4),
+                           ground_truth=gt)
+            self.later(repair)
 
     def handle_duplicate(self, p: Path, rel: str, original: str, prof: Profile):
         now = time.time()
@@ -486,16 +516,20 @@ class Defender:
             self.dup_times.popleft()
         if len(self.dup_times) >= EXFIL_BULK_COUNT or self.incident_active():
             # Quarantine this copy AND the earlier ones we let through as "normal".
-            for _, r, orig in list(self.dup_times):
-                q = SANDBOX_DIR / r
-                if not q.exists():
-                    continue
+            batch = list(self.dup_times)
+            self.dup_times.clear()
+            for _, r, _orig in batch:
                 self.record_suspicious()
                 self.baselines.pop(r, None)
-                where = self.quarantine(q)
-                self.alert("FILE_CREATED", r, ["exfil_staging"], f"quarantined:{where}",
-                           copy_of=orig, ground_truth=True)
-            self.dup_times.clear()
+
+            def q_copies():
+                for _, r, orig in batch:
+                    q = SANDBOX_DIR / r
+                    if q.exists():
+                        where = self.quarantine(q)
+                        self.alert("FILE_CREATED", r, ["exfil_staging"], f"quarantined:{where}",
+                                   copy_of=orig, ground_truth=True)
+            self.later(q_copies)
         else:
             # A single copy is normal user behaviour: log it, don't interfere.
             self.protect(rel, p, prof)

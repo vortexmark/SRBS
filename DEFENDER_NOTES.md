@@ -40,6 +40,8 @@ Every file gets a vault backup and a baseline fingerprint, taken from the head, 
 
 ## Easiest: the GUI (everything is a button)
 Double-click **`Start SRBS.bat`** (or run `python gui.py`). Use **`Start SRBS (phone).bat`** (or `python gui.py --lan`) to open it on your phone too.
+**Slow motion (demo only):** the switch above the attack cards puts 1.5 s between files, and makes the Defender wait 2 s before each repair. Then you can watch files get locked, copied into `stolen_exfiltrated_data/` and restored, in **File Explorer** (**Open in File Explorer** button) or in the **Sandbox files · live** panel. Attacks run in slow motion are not scored, and Run full evaluation always uses real speed.
+
 Stop everything with the **SHUT DOWN** button: it stops the Defender and the server, so no Ctrl+C is needed.
 
 Suggested demo order: **Setup sandbox → Burst with the Defender OFF → Unlock all → ARM → Burst → Stealth → Exfiltration → Benign test → Run full evaluation → Shut down**.

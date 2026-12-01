@@ -47,7 +47,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 .pane.live{box-shadow:inset 0 0 0 2px var(--threat)}.pane.dim .art{opacity:.35}
 .mid{flex:0 1 130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px 8px;border-left:1px solid var(--line);border-right:1px solid var(--line);text-align:center}
 .mid b{font-family:var(--disp);font-size:26px;color:var(--safe)}.mid span{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.4}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
 .stat{background:var(--panel);padding:13px 16px;display:flex;flex-direction:column;gap:5px}
 .stat b{font-family:var(--disp);font-weight:600;font-size:26px}
 /* defender */
@@ -90,6 +90,16 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 table{width:100%;min-width:820px;border-collapse:collapse;font-size:13px}
 th{padding:10px 14px;text-align:left;font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;color:var(--muted)}
 td{padding:10px 14px;border-top:1px solid #1A2420;font-family:var(--mono)}td.n{font-family:var(--sans);font-weight:600}
+/* live files */
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:8px;padding:16px 20px}
+.tile{display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);min-width:0;transition:border-color .3s,background .3s}
+.tile svg{flex:none}.tile .nm{font-family:var(--mono);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .st{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;font-weight:600}
+.tile.locked{border-color:var(--threat);background:#1A0F0A}.tile.stolen{border-color:var(--threat);border-style:dashed}
+.tile.restored{border-color:var(--safe);background:#0F2A1F}.tile.gone{opacity:.45;border-style:dashed}
+.toggle{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;background:transparent;border:1px solid var(--line2);font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.06em}
+.toggle .sw{width:34px;height:18px;border:1px solid var(--line2);position:relative}.toggle .sw i{position:absolute;top:2px;left:2px;width:12px;height:12px;background:#4A5C54;transition:left .2s}
+.toggle.on{border-color:var(--threat-dim);color:#FF9A70}.toggle.on .sw i{left:18px;background:var(--threat)}
 /* modal, off screen, toasts */
 .veil{position:fixed;inset:0;background:rgba(5,8,7,.78);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
 .veil.on{display:flex}
@@ -123,7 +133,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-fa
 .ring{transform-box:view-box;transform-origin:60px 60px;animation:ring 1.8s ease-out infinite}
 .still *{animation:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-@media (max-width:600px){.th-head h1{font-size:26px}.pane .art{height:150px}.pane .art svg{width:140px;height:140px}.mid{flex:1 1 100%;flex-direction:row;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.mid svg{transform:rotate(90deg)}.brand b{font-size:24px}}
+@media (max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.th-head h1{font-size:26px}.pane .art{height:150px}.pane .art svg{width:140px;height:140px}.mid{flex:1 1 100%;flex-direction:row;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.mid svg{transform:rotate(90deg)}.brand b{font-size:24px}}
 </style>
 </head>
 <body>
@@ -173,8 +183,15 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-fa
 </div>
 
 <section style="display:flex;flex-direction:column;gap:12px">
-  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 class="label">LAUNCH A SIMULATION</h2><span class="hint">Click an emblem to preview it in the theatre</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><div style="display:flex;flex-direction:column;gap:4px"><h2 class="label">LAUNCH A SIMULATION</h2><span class="hint">Click an emblem to preview it in the theatre</span></div>
+    <button class="toggle" id="btnSlow" title="Demo only: 1.5 s between files, and the Defender waits 2 s before repairing, so you can watch in File Explorer. Not used for evaluations."><span class="sw"><i></i></span><span id="slowTxt">SLOW MOTION: OFF</span></button></div>
   <div class="cards" id="cards"></div>
+</section>
+
+<section class="panel">
+  <div class="feed-h" style="align-items:center;flex-wrap:wrap"><div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap"><h2 class="label">SANDBOX FILES · LIVE</h2><span id="fileSum"></span></div>
+    <button class="btn mono" id="btnFolder" style="display:flex;align-items:center;gap:8px;min-height:36px"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" aria-hidden="true"><path d="M1 2h5l1.5 2H15v9H1Z" stroke="currentColor" stroke-width="1.5"/></svg>OPEN IN FILE EXPLORER</button></div>
+  <div class="files" id="files"></div>
 </section>
 
 <div class="ops">
@@ -252,6 +269,10 @@ const EMB = {
   atk: S(`<path d="M8 50h18l6 7h28v41H8Z" fill="#141B19" stroke="#93A69D" stroke-width="3"/><path d="M60 52 C80 40 88 34 100 26" stroke="#3A2418" stroke-width="2" stroke-dasharray="3 5"/>${[0,.63,1.26].map(d=>`<rect class="fly" x="36" y="60" width="13" height="16" fill="#2A160D" stroke="#FF7A45" stroke-width="2.5" style="animation-delay:${d}s"/>`).join("")}<path d="M98 12h14v30H98M104 20l8 7-8 7" stroke="#FF7A45" stroke-width="3"/>`),
   rec: S(`<path d="M6 50h18l6 7h28v41H6Z" fill="#0F2A1F" stroke="#4FE3A0" stroke-width="3"/><rect x="16" y="66" width="12" height="15" fill="#0F2A1F" stroke="#4FE3A0" stroke-width="2"/><rect x="34" y="66" width="12" height="15" fill="#0F2A1F" stroke="#4FE3A0" stroke-width="2"/><rect x="72" y="40" width="40" height="58" fill="#141B19" stroke="#93A69D" stroke-width="3"/><path d="M82 40v58M92 40v58M102 40v58" stroke="#93A69D" stroke-width="2.5"/><rect class="lift" x="86" y="62" width="12" height="15" fill="#2A160D" stroke="#FF7A45" stroke-width="2"/><text x="92" y="112" text-anchor="middle" fill="#93A69D" font-family="IBM Plex Mono, monospace" font-size="8">QUARANTINE</text>`)}
 };
+EMB.burst.off = S(`<path d="M45 58V46a15 15 0 0 1 30 0v12" stroke="#FF7A45" stroke-width="6"/><rect x="35" y="58" width="50" height="38" rx="5" fill="#2A160D" stroke="#FF7A45" stroke-width="5"/><circle class="blink" cx="60" cy="74" r="5" fill="#FF7A45"/><path d="M60 78v7" stroke="#FF7A45" stroke-width="4"/><text x="60" y="114" text-anchor="middle" fill="#FF8F5E" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="2">LOCKED</text>`);
+EMB.stealth.off = S(`<path d="M14 56c14 18 30 26 46 26s32-8 46-26" stroke="#93A69D" stroke-width="4"/><path d="M28 68l-5 8M44 76l-3 9M60 80v9M76 76l3 9M92 68l5 8" stroke="#93A69D" stroke-width="3.5"/><path d="M22 22L98 98" stroke="#FF7A45" stroke-width="5"/>${[[18,106,0],[32,102,.5],[46,106,1],[60,102,1.5]].map(([x,y,d])=>`<ellipse class="step" cx="${x}" cy="${y}" rx="2.5" ry="4" fill="#FF7A45" style="animation-delay:${d}s"/>`).join("")}<text x="84" y="110" fill="#FF8F5E" font-family="IBM Plex Mono, monospace" font-size="9">UNSEEN</text>`);
+EMB.wiper.off = S(`<rect x="28" y="14" width="64" height="92" rx="3" fill="#141B19" stroke="#FF7A45" stroke-width="3" stroke-dasharray="6 4"/>${[34,48,62,76,90].map(y=>`<text x="60" y="${y}" text-anchor="middle" fill="#8A4A30" font-family="IBM Plex Mono, monospace" font-size="9">00 00 00</text>`).join("")}<text x="60" y="118" text-anchor="middle" fill="#FF8F5E" font-family="IBM Plex Mono, monospace" font-size="9" letter-spacing="1">WIPED</text>`);
+EMB.exfiltrate.off = S(`<path d="M6 50h18l6 7h28v41H6Z" fill="#141B19" stroke="#93A69D" stroke-width="3"/><rect x="16" y="66" width="12" height="15" stroke="#3A4B44" stroke-width="2" stroke-dasharray="3 3"/><rect x="34" y="66" width="12" height="15" stroke="#3A4B44" stroke-width="2" stroke-dasharray="3 3"/><path d="M84 14h14v30H84" stroke="#FF7A45" stroke-width="3"/>${[[100,20],[104,40],[96,58]].map(([x,y],i)=>`<rect class="lift" x="${x}" y="${y}" width="12" height="15" fill="#2A160D" stroke="#FF7A45" stroke-width="2" style="animation-delay:${i*.4}s"/>`).join("")}<text x="32" y="114" text-anchor="middle" fill="#FF8F5E" font-family="IBM Plex Mono, monospace" font-size="9">COPIES GONE</text>`);
 const KEY = S(`<g class="open"><path d="M42 54V40a18 18 0 0 1 36 0v14" stroke="#4FE3A0" stroke-width="6"/></g><rect x="30" y="54" width="60" height="44" rx="5" fill="#0F2A1F" stroke="#4FE3A0" stroke-width="5"/><g class="insert"><path d="M36 76h20M50 76v6M45 76v5" stroke="#E6EEE9" stroke-width="4"/><circle cx="31" cy="76" r="6" stroke="#E6EEE9" stroke-width="4"/></g>`);
 const STILL_LOCK = S(`<path d="M45 58V46a15 15 0 0 1 30 0v12" stroke="#4A5C54" stroke-width="6"/><rect x="35" y="58" width="50" height="38" rx="5" fill="#141B19" stroke="#4A5C54" stroke-width="5"/><circle cx="60" cy="74" r="5" fill="#4A5C54"/>`);
 const RADAR_ON = `<svg viewBox="0 0 120 120" width="120" height="120" fill="none" aria-hidden="true"><circle cx="60" cy="60" r="54" stroke="#22302B" stroke-width="1.5"/><circle cx="60" cy="60" r="36" stroke="#22302B" stroke-width="1.5"/><circle cx="60" cy="60" r="18" stroke="#22302B" stroke-width="1.5"/><path d="M6 60h108M60 6v108" stroke="#1A2420"/><g class="spin"><path d="M60 60 L60 6 A54 54 0 0 1 98 22 Z" fill="#4FE3A0" fill-opacity=".14"/><path d="M60 60V6" stroke="#4FE3A0" stroke-width="2"/></g><circle class="blink" cx="86" cy="40" r="3.5" fill="#FF7A45"/><circle cx="38" cy="80" r="3" fill="#4FE3A0"/><circle cx="60" cy="60" r="3" fill="#4FE3A0"/></svg>`;
@@ -319,9 +340,12 @@ document.addEventListener("click", async e => {
   if (b.dataset.confirm && !(await confirmBox(b.dataset.confirm))) return;
   const a = b.dataset.a;
   if (a.startsWith("run_")) preview = a.slice(4);
+  if (a === "full_eval") preview = null;
   if (a === "recover") return post(a, `&run_id=${encodeURIComponent($("#runId").value)}`);
   post(a);
 });
+$("#btnSlow").onclick = () => post(S0 && S0.slowmo ? "slowmo_off" : "slowmo_on");
+$("#btnFolder").onclick = () => post("open_folder");
 $("#btnDef").onclick = () => post(S0 && S0.defender.running ? "defender_stop" : "defender_start");
 $("#btnShutdown").onclick = async () => {
   if (!(await confirmBox("shutdown"))) return;
@@ -344,7 +368,7 @@ function render(){
   if (!S0) return;
   const s = S0, d = s.defender, job = s.job;
   const busy = job.running;
-  const sel = preview || s.last_attack || "burst";
+  const sel = (busy && s.current_attack) ? s.current_attack : (preview || s.last_attack || "burst");
   const a = A[sel] || A.burst;
   const attackingNow = busy && (job.name === "run_" + sel || job.name === "full_eval");
   const unlocking = busy && (job.name === "unlock_all" || job.name === "recover");
@@ -360,7 +384,8 @@ function render(){
   $("#runVal").textContent = s.run_id ? `${s.run_id} · ${s.last_attack || "–"}` : "–";
 
   // theatre
-  let phase = unlocking ? "unlock" : attackingNow ? "attack" : (s.last_attack === sel && damaged && !d.running) ? "damaged" : "rest";
+  const attackingNow2 = attackingNow || (busy && s.current_attack === sel);
+  let phase = unlocking ? "unlock" : attackingNow2 ? (d.running ? "attack" : "attack-off") : (s.last_attack === sel && damaged && !d.running) ? "damaged" : "rest";
   const key = sel + "|" + phase;
   if (key !== theatreKey) {
     theatreKey = key;
@@ -368,22 +393,27 @@ function render(){
     $("#thTag").textContent = phase === "unlock" ? "trying every escrowed key" : a.tag;
     $("#artAtk").innerHTML = phase === "unlock" ? KEY : EMB[sel].atk;
     $("#capAtk").textContent = phase === "unlock" ? "A key slides in and turns: every escrowed key is tried, newest first." : a.atk;
-    $("#atkLabel").textContent = phase === "unlock" ? "● UNLOCKING" : phase === "attack" ? "● ATTACK RUNNING" : "● UNDER ATTACK";
+    $("#atkLabel").textContent = phase === "unlock" ? "● UNLOCKING" : phase.startsWith("attack") ? "● ATTACK RUNNING" : "● UNDER ATTACK";
     $("#atkLabel").style.color = phase === "unlock" ? "#4FE3A0" : "";
-    $("#paneAtk").classList.toggle("live", phase === "attack");
-    if (phase === "damaged") {
-      $("#artRec").innerHTML = STILL_LOCK; $("#recLabel").textContent = "● NOT RECOVERED"; $("#recLabel").style.color = "#93A69D";
-      $("#paneRec").classList.add("dim");
+    $("#paneAtk").classList.toggle("live", phase.startsWith("attack"));
+    if (phase === "damaged" || phase === "attack-off") {
+      $("#artRec").innerHTML = EMB[sel].off; $("#recLabel").textContent = "● NO DEFENDER · NOT RECOVERED"; $("#recLabel").style.color = "#FF8F5E";
+      $("#paneRec").classList.remove("dim");
     } else {
       $("#artRec").innerHTML = EMB[sel].rec; $("#recLabel").textContent = phase === "attack" ? (d.running ? "● DEFENDING" : "● NO DEFENDER") : "● RECOVERED"; $("#recLabel").style.color = "";
       $("#paneRec").classList.remove("dim");
     }
   }
-  $("#capRec").textContent = phase === "damaged" ? `${damaged} file${damaged > 1 ? "s" : ""} still locked: the Defender was off. Use Unlock all to recover them.` : a.rec;
+  const OFFCAP = {burst:"locked", stealth:"encrypted without anyone noticing", wiper:"wiped", exfiltrate:"copied out and tampered with"};
+  $("#capRec").textContent = (phase === "damaged" || phase === "attack-off")
+    ? `The Defender was off: ${damaged} file${damaged === 1 ? "" : "s"} ${OFFCAP[sel]}. Use Unlock all to recover them.` : a.rec;
   const L = latestFor(sel);
-  $("#midVal").textContent = L && L.ttd ? `${L.ttd} s` : "–";
+  const noDef = phase === "damaged" || phase === "attack-off";
+  $("#midVal").textContent = noDef ? "OFF" : L && L.ttd ? `${L.ttd} s` : "–";
+  $("#midVal").style.color = noDef ? "#FF8F5E" : "";
+  $("#midLbl").innerHTML = noDef ? "no defender,<br>nothing restored" : (S0.slowmo && phase === "attack") ? "slow motion:<br>2 s pause" : "mean time<br>to restore";
   const stats = [["MALICIOUS ACTIONS", L ? L.caught.split(" / ")[1] : "–"], ["CAUGHT", L ? L.caught : "–"], ["INCIDENT AFTER", L && L.inc ? `${L.inc} s` : "–"], ["LEFT DAMAGED", L ? L.dmg : "–"]];
-  $("#thStats").innerHTML = stats.map(([k, v]) => `<div class="stat"><span class="label" style="letter-spacing:.1em">${k}</span><b>${esc(v)}</b></div>`).join("");
+  $("#thStats").innerHTML = `<div class="stat" style="grid-column:1/-1;padding:8px 16px"><span class="label" style="letter-spacing:.1em">LAST SCORED ${esc(a.name.toUpperCase())} RUN (DEFENDER ARMED)</span></div>` + stats.map(([k, v]) => `<div class="stat"><span class="label" style="letter-spacing:.1em">${k}</span><b>${esc(v)}</b></div>`).join("");
   document.querySelectorAll(".card").forEach(c => c.classList.toggle("sel", c.dataset.card === sel));
 
   // defender panel
@@ -408,6 +438,25 @@ function render(){
   $("#btnBenign").disabled = busy || !!s.benign_block; $("#btnBenign").title = s.benign_block || "python benign_workload.py";
   if (!typedRun) $("#runId").value = s.run_id || "";
   $("#cleanHint").textContent = `Empty quarantine (${s.quarantine_files} files) and alert log`;
+
+  // slow motion
+  $("#btnSlow").classList.toggle("on", s.slowmo); $("#slowTxt").textContent = "SLOW MOTION: " + (s.slowmo ? "ON" : "OFF");
+
+  // live files
+  const now = Date.now(), recent = (al, ms) => now - new Date(al.timestamp).getTime() < ms;
+  const restoredNow = new Set(s.alerts.filter(al => al.action === "restored" && recent(al, 4000)).map(al => al.path));
+  const quarNow = s.alerts.filter(al => al.action.startsWith("quarantined") && recent(al, 6000));
+  const locked = s.file_list.filter(f => f.locked).length, stolen = s.file_list.filter(f => f.stolen).length;
+  $("#fileSum").innerHTML = `<span class="hint">${s.files} files · <span style="color:${locked ? "#FF8F5E" : "inherit"}">${locked} locked</span> · <span style="color:${stolen ? "#FF8F5E" : "inherit"}">${stolen} stolen copies</span></span>`;
+  const icon = (ext, c) => `<svg width="26" height="30" viewBox="0 0 26 30" fill="none" aria-hidden="true"><path d="M2 1h15l7 7v21H2Z" stroke="${c}" stroke-width="1.6"/><path d="M17 1v7h7" stroke="${c}" stroke-width="1.6"/><text x="13" y="23" text-anchor="middle" fill="${c}" font-family="IBM Plex Mono, monospace" font-size="6.5">${esc(ext.slice(0,4).toUpperCase())}</text></svg>`;
+  const fmt = n => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : n > 1024 ? Math.round(n / 1024) + " KB" : n + " B";
+  const tiles = s.file_list.map(f => {
+    const ext = f.name.includes(".") ? f.name.split(".").pop() : "file";
+    const st = f.stolen ? ["stolen", "STOLEN COPY", "#FF8F5E"] : /how_to_recover/i.test(f.name) ? ["locked", "RANSOM NOTE", "#FF8F5E"] : f.locked ? ["locked", "LOCKED", "#FF8F5E"] : restoredNow.has(f.rel) ? ["restored", "RESTORED", "#4FE3A0"] : ["", "CLEAN", "#93A69D"];
+    return `<div class="tile ${st[0]}" title="${esc(f.rel)}">${icon(ext, st[2] === "#93A69D" ? "#93A69D" : st[2])}<div style="display:flex;flex-direction:column;gap:3px;min-width:0"><span class="nm">${esc(f.name)}</span><span class="st" style="color:${st[2]}">${st[1]} · ${fmt(f.size)}</span></div></div>`;
+  });
+  quarNow.forEach(al => tiles.push(`<div class="tile gone">${icon("→", "#FF8F5E")}<div style="display:flex;flex-direction:column;gap:3px;min-width:0"><span class="nm">${esc(al.file_name)}</span><span class="st" style="color:#FF8F5E">MOVED TO QUARANTINE</span></div></div>`));
+  $("#files").innerHTML = tiles.join("") || `<div class="empty">The sandbox is empty. Click Setup sandbox.</div>`;
 
   // alerts
   $("#alerts").innerHTML = s.alerts.length ? s.alerts.map(al => {
