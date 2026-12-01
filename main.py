@@ -37,6 +37,15 @@ def main():
     config = load_config()
     sandbox_root = config["sandbox_root"]
 
+    # Demo "slow motion" (set from the GUI): pace the attack so it can be watched in
+    # File Explorer. Only the timing changes; never used for evaluations.
+    slowmo = Path(".srbs_slowmo")
+    if args.run and slowmo.exists():
+        pause = json.loads(slowmo.read_text(encoding="utf-8")).get("attack_delay_s", 1.5)
+        for prof in config.get("profiles", {}).values():
+            prof["delay_seconds"] = max(prof.get("delay_seconds", 0), pause)
+        print(f"[i] Slow motion ON: {pause} s between files (demo pacing, not for evaluation).")
+
     try:
         validator = PathValidator(sandbox_root)
         sandbox = SandboxManager(sandbox_root, config.get("test_corpus", "test_corpus"))

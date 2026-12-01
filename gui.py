@@ -46,6 +46,8 @@ EXFIL_DIR = "stolen_exfiltrated_data"
 DEFENDER_LOG = BASE_DIR / "defender_output.log"
 HEARTBEAT = BASE_DIR / ".srbs_defender.json"
 STOP_FLAG = BASE_DIR / ".srbs_defender_stop"
+SLOWMO_FLAG = BASE_DIR / ".srbs_slowmo"
+SLOWMO = {"attack_delay_s": 1.5, "restore_delay_s": 2.0}
 PROFILES = ["burst", "stealth", "wiper", "exfiltrate"]
 
 
@@ -63,6 +65,7 @@ class State:
     job_output = "Ready. Pick an action above."
     job_started = 0.0
     last_attack = ""          # profile of the last attack launched from here
+    current_attack = ""       # the attack running right now (the theatre follows it)
     last_run_id = ""
     last_eval = None
     defender_proc = None
@@ -223,8 +226,11 @@ def act_safety():
 
 
 def attack(profile: str):
-    State.last_attack = profile
-    stream_command(["main.py", "--run", "--profile", profile])
+    State.last_attack = State.current_attack = profile
+    try:
+        stream_command(["main.py", "--run", "--profile", profile])
+    finally:
+        State.current_attack = ""
     store = json.loads((BASE_DIR / load_config()["escrow_file"]).read_text(encoding="utf-8"))
     if store:
         State.last_run_id = list(store.keys())[-1]
@@ -232,6 +238,11 @@ def attack(profile: str):
 
 def act_attack(profile: str):
     attack(profile)
+    if SLOWMO_FLAG.exists():
+        append_output("\n[i] Slow motion is ON: the Defender repairs each file 2 s after it is hit,\n"
+                      "    so this run is not scored (its timings would be wrong). Turn slow motion\n"
+                      "    off, or use Run full evaluation, for real numbers.\n")
+        return
     if defender_running():
         append_output("\n[i] Defender is armed - giving it 3 s, then scoring it...\n\n")
         time.sleep(3)
@@ -336,6 +347,18 @@ def act_full_evaluation():
     """Setup -> each attack (Defender armed) -> benign test. One row per run in results.csv."""
     _, _, sandbox, *_ = objects()
     append_output("=== FULL EVALUATION: 4 attacks + benign test, fresh sandbox before each ===\n\n")
+    was_slow = SLOWMO_FLAG.exists()
+    if was_slow:
+        SLOWMO_FLAG.unlink(missing_ok=True)
+        append_output("[i] Slow motion paused for the evaluation (real timings only).\n")
+    try:
+        _full_evaluation(sandbox)
+    finally:
+        if was_slow:
+            SLOWMO_FLAG.write_text(json.dumps(SLOWMO), encoding="utf-8")
+
+
+def _full_evaluation(sandbox):
     if not defender_running():
         append_output("[*] Arming the Defender...\n")
         start_defender()
@@ -366,6 +389,16 @@ def act_full_evaluation():
     for r in rows:
         append_output("  ".join(c.ljust(w) for c, w in zip(r, widths)) + "\n")
     append_output("\nAll rows saved to results.csv. Sandbox reset to clean files.\n")
+
+
+def open_sandbox_folder():
+    path = BASE_DIR / load_config()["sandbox_root"]
+    path.mkdir(exist_ok=True)
+    if os.name == "nt":
+        os.startfile(path)  # opens File Explorer on this PC
+    else:
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 ACTIONS = {
@@ -435,13 +468,27 @@ def status() -> dict:
     notes = [e for e in events if e.get("event_type") == "NOTE_DROP"]
     total = len(writes) + len(notes)
     fast = sum(1 for e in writes if e.get("ops_per_sec", 0) > 25)
-    files = [p for p in root.rglob("*") if p.is_file() and EXFIL_DIR not in p.parts] if root.exists() else []
+    all_files = sorted(p for p in root.rglob("*") if p.is_file()) if root.exists() else []
+    files = [p for p in all_files if EXFIL_DIR not in p.parts]
+    file_list = []
+    for p in all_files[:80]:
+        try:
+            with open(p, "rb") as fh:
+                locked = fh.read(32).startswith(MARKERS)
+            size = p.stat().st_size
+        except OSError:
+            continue
+        file_list.append({"rel": p.relative_to(root).as_posix(), "name": p.name, "size": size,
+                          "locked": locked, "stolen": EXFIL_DIR in p.parts})
 
     with State.lock:
         job = {"name": State.job_name, "running": State.job_running, "output": State.job_output[-60000:]}
 
     return {
         "damaged": damaged_files(),
+        "file_list": file_list,
+        "slowmo": SLOWMO_FLAG.exists(),
+        "current_attack": State.current_attack,
         "files": len(files),
         "note": (root / NOTE_NAME).exists(),
         "exfil": (root / EXFIL_DIR).exists() and any(p.is_file() for p in (root / EXFIL_DIR).rglob("*")),
@@ -518,6 +565,15 @@ class Handler(BaseHTTPRequestHandler):
             threading.Thread(target=start_defender, daemon=True).start()
         elif action == "defender_stop":
             threading.Thread(target=stop_defender, daemon=True).start()
+        elif action == "slowmo_on":
+            SLOWMO_FLAG.write_text(json.dumps(SLOWMO), encoding="utf-8")
+        elif action == "slowmo_off":
+            SLOWMO_FLAG.unlink(missing_ok=True)
+        elif action == "open_folder":
+            try:
+                open_sandbox_folder()
+            except Exception as e:
+                ok, msg = False, f"Could not open File Explorer: {e}"
         elif action == "shutdown":
             State.shutting_down = True
             threading.Thread(target=shutdown, daemon=True).start()
@@ -568,6 +624,7 @@ def main():
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
 
+    SLOWMO_FLAG.unlink(missing_ok=True)  # always start at real speed
     host = "0.0.0.0" if args.lan else "127.0.0.1"
     port = args.port
     for attempt in range(10):
