@@ -1,8 +1,9 @@
+import os
 import shutil
 import uuid
 from pathlib import Path
 
-from modules.validator import PathValidator
+from modules.validator import PathValidator, project_path
 
 NOTE_NAME = "HOW_TO_RECOVER_SRBS_TEST.txt"
 EXFIL_DIR = "stolen_exfiltrated_data"
@@ -15,7 +16,7 @@ class SandboxManager:
     def __init__(self, sandbox_root: str = "sandbox_dir", corpus_root: str = "test_corpus"):
         self.validator = PathValidator(sandbox_root)
         self.root = self.validator.sandbox_root
-        self.corpus = Path(corpus_root).resolve()
+        self.corpus = project_path(corpus_root, "test_corpus")
 
     # ------------------------------------------------------------------ #
     # Setup
@@ -23,7 +24,10 @@ class SandboxManager:
     def corpus_files(self) -> list[Path]:
         if not self.corpus.exists():
             return []
-        return [p for p in self.corpus.rglob("*") if p.is_file() and not p.name.startswith(".")]
+        # Skip symlinks and junctions so files from elsewhere are never pulled into the sandbox.
+        return [p for p in self.corpus.rglob("*")
+                if p.is_file() and not p.name.startswith(".")
+                and os.path.normcase(os.path.realpath(p)) == os.path.normcase(str(p))]
 
     def reset(self):
         """
@@ -38,6 +42,7 @@ class SandboxManager:
                 f"[SAFETY] Refusing to wipe '{self.root}': sandbox_root must be its own "
                 "folder inside the project, separate from test_corpus.")
 
+        self.validator.assert_tree_safe()
         self.corpus.mkdir(parents=True, exist_ok=True)
         self.root.mkdir(parents=True, exist_ok=True)
         MAINT_FLAG.write_text("setup in progress", encoding="utf-8")
@@ -78,6 +83,7 @@ class SandboxManager:
 
     def create_dummy_files(self):
         """Fallback: populates the sandbox with generated multi-kilobyte sample files."""
+        self.validator.assert_tree_safe()
         self.root.mkdir(parents=True, exist_ok=True)
 
         test_structure = {
@@ -108,6 +114,7 @@ class SandboxManager:
     # ------------------------------------------------------------------ #
     def list_files(self, exclude_ext: str = ".srbs_sim"):
         """Lists all original test files in the sandbox, ignoring simulation artifacts."""
+        self.validator.assert_tree_safe()
         files = []
         for p in self.root.rglob("*"):
             if (

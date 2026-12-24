@@ -10,6 +10,8 @@ A safe, sandboxed simulator of four ransomware behaviours (**burst**, **stealth*
 | Exfiltration | 100% | 0.38 s | 0 | 16.7% |
 | Benign activity | 0 false positives | | | |
 
+Timings depend on the machine. The speed-only column changes the most: later runs on a faster Linux machine gave about 94% (burst and wiper), 6% (stealth) and 76-100% (exfiltration), with the Defender still catching 100% of all four. A speed rule still misses the slow stealth attack.
+
 ## Quick start
 ```
 python -m venv venv
@@ -27,4 +29,10 @@ Click **Setup sandbox**, then **ARM**, then launch an attack. **Run full evaluat
 
 See `DEFENDER_NOTES.md` for the full details, commands and limitations.
 
-> Safety: SRBS never touches files outside its sandbox, never uses the network, and every change is reversible (`unlock_all.py`). Put only non-personal test files in `test_corpus/`.
+## Tests
+```
+pip install -r requirements-dev.txt
+pytest
+```
+
+> Safety: the attacks only run inside `sandbox_dir/`. The sandbox cannot be moved by editing `config.json`, and SRBS refuses to work on a sandbox that holds a symlink, Windows junction or hard link (`tests/test_containment.py`). These checks stop mistakes and planted links, not someone who can edit the code, or who swaps in a link while an attack is running, so still run it only on a machine you are allowed to test on. The Control Center has no login on `127.0.0.1`. Changes are reversible with `unlock_all.py`. Put only non-personal test files in `test_corpus/`.

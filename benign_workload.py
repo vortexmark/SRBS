@@ -13,11 +13,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from modules.results import save_row
+from modules.validator import PathValidator, SecurityException, load_config
 
 BASE_DIR = Path(__file__).resolve().parent
-CFG = json.loads((BASE_DIR / "config.json").read_text(encoding="utf-8"))
-SANDBOX = BASE_DIR / CFG.get("sandbox_root", "sandbox_dir")
-ALERTS = BASE_DIR / CFG.get("defender", {}).get("alert_log", "defender_alerts.jsonl")
+CFG = load_config()
+SANDBOX = Path(CFG["sandbox_root"])
+ALERTS = Path(CFG["defender"]["alert_log"])
 
 
 STEPS = []
@@ -30,6 +31,7 @@ def step(msg):
 
 
 def main():
+    PathValidator(CFG["sandbox_root"]).assert_tree_safe()
     start = datetime.now(timezone.utc)
     print("[*] Running benign workload...")
 
@@ -96,4 +98,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SecurityException as e:
+        raise SystemExit(f"[SECURITY BLOCK] {e}")
