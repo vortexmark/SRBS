@@ -8,11 +8,7 @@ from modules.escrow import KeyEscrow
 from modules.sandbox import SandboxManager
 from modules.simulator import BehaviorSimulator
 from modules.telemetry import TelemetryLogger
-from modules.validator import PathValidator, SecurityException
-
-
-def load_config() -> dict:
-    return json.loads(Path("config.json").read_text(encoding="utf-8"))
+from modules.validator import PROJECT_DIR, PathValidator, SecurityException, load_config
 
 
 def main():
@@ -34,12 +30,16 @@ def main():
     parser.add_argument("--recover", type=str, metavar="RUN_ID", help="Decrypt and verify files using Run ID")
 
     args = parser.parse_args()
-    config = load_config()
+    try:
+        config = load_config()
+    except SecurityException as e:
+        print(f"[SECURITY BLOCK] {e}")
+        sys.exit(1)
     sandbox_root = config["sandbox_root"]
 
     # Demo "slow motion" (set from the GUI): pace the attack so it can be watched in
     # File Explorer. Only the timing changes; never used for evaluations.
-    slowmo = Path(".srbs_slowmo")
+    slowmo = PROJECT_DIR / ".srbs_slowmo"
     if args.run and slowmo.exists():
         pause = json.loads(slowmo.read_text(encoding="utf-8")).get("attack_delay_s", 1.5)
         for prof in config.get("profiles", {}).values():
@@ -85,6 +85,7 @@ def main():
         elif args.recover:
             print(f"[*] Initiating Key Escrow recovery for Run ID: {args.recover}...")
             session_data = escrow.retrieve_session(args.recover)
+            validator.assert_tree_safe()
             simulator.recover_sandbox(args.recover, session_data, validator.sandbox_root)
 
         else:

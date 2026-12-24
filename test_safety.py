@@ -1,21 +1,16 @@
-from modules.sandbox import SandboxManager
+"""The path guardrail. Run with:  pytest"""
+import pytest
+
 from modules.validator import PathValidator, SecurityException
 
-# 1. Initialize and generate sandbox dummy files
-manager = SandboxManager()
-manager.create_dummy_files()
 
-# 2. Check detected files
-files = manager.list_files()
-print(f"[+] Discovered {len(files)} files within sandbox:")
-for f in files:
-    print(f"  - {f.name}")
+def test_path_inside_the_sandbox_is_accepted():
+    validator = PathValidator()
+    inside = validator.sandbox_root / "documents" / "a.txt"
+    assert validator.validate(inside) == inside
 
-# 3. Test safety guardrail against an out-of-bounds path traversal
-validator = PathValidator()
-print("\n[*] Testing safety validation against path traversal attack...")
 
-try:
-    validator.validate("../outside_file.txt")
-except SecurityException as e:
-    print(f"[SUCCESS] Guardrail blocked traversal: {e}")
+@pytest.mark.parametrize("path", ["../outside_file.txt", "/etc/hosts"])
+def test_path_outside_the_sandbox_is_blocked(path):
+    with pytest.raises(SecurityException):
+        PathValidator().validate(path)

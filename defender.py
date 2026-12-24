@@ -45,19 +45,16 @@ from pathlib import Path
 from watchdog.events import FileSystemEventHandler
 from watchdog.observers import Observer
 
+from modules.validator import is_link, load_config
+
 # --------------------------------------------------------------------------- #
 # Configuration (paths are anchored to this file, not the current directory)
 # --------------------------------------------------------------------------- #
 BASE_DIR = Path(__file__).resolve().parent
 
 
-def _load_config() -> tuple[dict, dict]:
-    cfg_path = BASE_DIR / "config.json"
-    cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
-    return cfg, cfg.get("defender", {})
-
-
-CFG, DCFG = _load_config()
+CFG = load_config()  # refuses any path that leaves the project folder
+DCFG = CFG["defender"]
 SANDBOX_DIR = (BASE_DIR / CFG.get("sandbox_root", "sandbox_dir")).resolve()
 VAULT_DIR = (BASE_DIR / DCFG.get("vault_dir", ".srbs_shadow_vault")).resolve()
 QUARANTINE_DIR = (BASE_DIR / DCFG.get("quarantine_dir", ".srbs_quarantine")).resolve()
@@ -274,7 +271,7 @@ class Defender:
             p.resolve().relative_to(SANDBOX_DIR)
         except ValueError:
             return True
-        return False
+        return is_link(p)
 
     # ---------- logging ----------
     def alert(self, event: str, path: str, reasons, action: str, severity="HIGH", **extra):
@@ -313,6 +310,8 @@ class Defender:
         if not src.exists():
             return False
         target = target or (SANDBOX_DIR / rel)
+        if self.ignored(target):  # never write through a link to somewhere else
+            return False
         target.parent.mkdir(parents=True, exist_ok=True)
         for _ in range(10):  # the attacker (or Windows) may still hold the file open
             try:
@@ -369,7 +368,7 @@ class Defender:
     def plant_canaries(self):
         for rel in self.canaries:
             p = SANDBOX_DIR / rel
-            if not p.exists() and not self.vault_path(rel).exists():
+            if not self.ignored(p) and not p.exists() and not self.vault_path(rel).exists():
                 p.parent.mkdir(parents=True, exist_ok=True)
                 if p.suffix == ".csv":
                     body = "staff_id,name,net_pay\n" + "".join(
@@ -404,7 +403,7 @@ class Defender:
             protected = restored = 0
             formats = Counter()
             for p in sorted(SANDBOX_DIR.rglob("*")):
-                if not p.is_file():
+                if not p.is_file() or self.ignored(p):
                     continue
                 rel = self.rel(p)
                 prof = Profile.read(p)

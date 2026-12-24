@@ -15,3 +15,6 @@ sandbox_dir/
 key_escrow.json
 results.csv
 .srbs_slowmo
+.env
+.env.*
+.pytest_cache/

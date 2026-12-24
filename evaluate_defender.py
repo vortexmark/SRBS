@@ -17,9 +17,10 @@ from datetime import datetime
 from pathlib import Path
 
 from modules.results import save_row
+from modules.validator import load_config
 
 BASE_DIR = Path(__file__).resolve().parent
-CFG = json.loads((BASE_DIR / "config.json").read_text(encoding="utf-8"))
+CFG = load_config()
 DCFG = CFG.get("defender", {})
 TELEMETRY = BASE_DIR / CFG.get("telemetry_file", "telemetry.json")
 ALERTS = BASE_DIR / DCFG.get("alert_log", "defender_alerts.jsonl")

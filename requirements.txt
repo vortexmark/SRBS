@@ -1,2 +1,2 @@
-cryptography
-watchdog
+cryptography==51.0.1
+watchdog==7.1.1

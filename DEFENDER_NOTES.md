@@ -25,7 +25,7 @@ Only defensive files and the sandbox setup were changed. The attack logic in `mo
 To add files, drop them into `test_corpus/` (subfolders are fine) and click Setup. **Any format works.** If `test_corpus/` is empty, Setup falls back to the 5 built-in dummy files.
 You can also drop a file straight into `sandbox_dir` while the Defender runs. It is backed up and protected immediately (you'll see an INFO "protected" line), but it disappears at the next Setup unless it's also in `test_corpus/`.
 
-If the Defender is running during Setup, it pauses, then re-learns the fresh files on its own. Setup refuses to run if `sandbox_root` in `config.json` points at the project folder, a parent folder, or `test_corpus/`.
+If the Defender is running during Setup, it pauses, then re-learns the fresh files on its own. The sandbox is always `sandbox_dir/`: SRBS refuses to start if `config.json` points any path somewhere else, or if the sandbox holds a symlink, junction or hard link.
 
 The shipped corpus has your files (minus the MindLog dataset) plus generated format samples: `media/field_visit.mp4`, `media/song.mp3`, `other/backup.7z`, `other/tool.exe`, `other/records.sqlite`, `other/mystery_format.xyz`, `documents/notes.md`, `documents/tiny.txt`. The samples are random filler with real headers; delete any you don't want.
 
@@ -53,7 +53,7 @@ With the Defender armed, every attack is scored automatically 3 s later, and the
 | Button | Command |
 |---|---|
 | Setup Sandbox | `python main.py --setup` (fresh copies from `test_corpus/`) |
-| Test Guardrail | `python test_safety.py` |
+| Test Guardrail | `pytest` |
 | Start Defender | `python defender.py` (in its own terminal; Ctrl+C stops it) |
 | Burst / Stealth / Wiper / Exfiltration | `python main.py --run --profile burst` (or `stealth` / `wiper` / `exfiltrate`) |
 | (automatic after each attack) | `python evaluate_defender.py` (add `--json` for raw numbers; saves to results.csv) |
