@@ -1,32 +1,25 @@
-from modules.sandbox import SandboxManager
+"""Key escrow and telemetry, using temporary files only. Run with:  pytest"""
+import json
+
 from modules.escrow import KeyEscrow
 from modules.telemetry import TelemetryLogger
 
-# 1. Initialize modules
-sandbox = SandboxManager()
-escrow = KeyEscrow()
-telemetry = TelemetryLogger()
 
-# 2. Ensure dummy files exist
-sandbox.create_dummy_files()
-files = sandbox.list_files()
+def test_session_key_is_escrowed_and_events_are_saved(tmp_path):
+    sample = tmp_path / "report.txt"
+    sample.write_text("hello\n" * 50, encoding="utf-8")
+    escrow = KeyEscrow(str(tmp_path / "key_escrow.json"))
+    telemetry = TelemetryLogger(str(tmp_path / "telemetry.json"))
 
-# 3. Create escrowed session key
-run_id, key = escrow.create_session_key(files, "burst")
+    run_id, key = escrow.create_session_key([sample], "burst")
+    session = escrow.retrieve_session(run_id)
+    assert session["key"].encode("utf-8") == key
+    assert session["original_sha256"]["report.txt"] == KeyEscrow.sha256_bytes(sample.read_bytes())
 
-# 4. Log simulated discovery and read telemetry
-telemetry.start_session(run_id)
-
-for file_path in files:
-    content = file_path.read_bytes()
-    telemetry.log_event(
-        run_id=run_id,
-        event_type="FILE_READ_SIMULATION",
-        target_path=file_path.name,
-        bytes_processed=len(content)
-    )
-
-# 5. Save structured JSON telemetry and verify key retrieval
-telemetry.save_logs()
-recovered_key = escrow.retrieve_session(run_id)["key"]
-print(f"[+] Successfully verified escrowed key retrieval for Run ID: {run_id}")
+    telemetry.start_session(run_id)
+    telemetry.log_event(run_id=run_id, event_type="FILE_READ_SIMULATION", target_path=sample.name,
+                        bytes_processed=sample.stat().st_size)
+    telemetry.save_logs()
+    events = json.loads((tmp_path / "telemetry.json").read_text(encoding="utf-8"))
+    assert [e["event_type"] for e in events] == ["SESSION_START", "FILE_READ_SIMULATION"]
+    assert events[1]["bytes_processed"] == sample.stat().st_size

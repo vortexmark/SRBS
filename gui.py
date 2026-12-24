@@ -36,7 +36,7 @@ from modules.results import RESULTS_FILE, read_rows  # noqa: E402
 from modules.sandbox import SandboxManager  # noqa: E402
 from modules.simulator import BehaviorSimulator  # noqa: E402
 from modules.telemetry import TelemetryLogger  # noqa: E402
-from modules.validator import PathValidator, SecurityException  # noqa: E402
+from modules.validator import PathValidator, SecurityException, load_config  # noqa: E402
 
 PY = sys.executable
 PAGE_FILE = BASE_DIR / "web" / "index.html"
@@ -49,10 +49,6 @@ STOP_FLAG = BASE_DIR / ".srbs_defender_stop"
 SLOWMO_FLAG = BASE_DIR / ".srbs_slowmo"
 SLOWMO = {"attack_delay_s": 1.5, "restore_delay_s": 2.0}
 PROFILES = ["burst", "stealth", "wiper", "exfiltrate"]
-
-
-def load_config() -> dict:
-    return json.loads((BASE_DIR / "config.json").read_text(encoding="utf-8"))
 
 
 # --------------------------------------------------------------------------- #
@@ -283,6 +279,7 @@ def act_recover(run_id: str):
     if run_id:
         append_output(f">>> python main.py --recover {run_id}\n\n")
         try:
+            validator.assert_tree_safe()
             capture(simulator.recover_sandbox, run_id, escrow.retrieve_session(run_id),
                     validator.sandbox_root)
         except Exception as e:

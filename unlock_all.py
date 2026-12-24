@@ -16,6 +16,8 @@ from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken
 
+from modules.validator import PathValidator, SecurityException, load_config
+
 BASE_DIR = Path(__file__).resolve().parent
 LOCK = b"SRBS_LOCKED::"
 WIPE = b"\x00\x00\x00\x00SRBS_WIPER::"
@@ -32,9 +34,11 @@ def _decrypt(data: bytes, cipher: Fernet) -> bytes:
 
 
 def unlock_everything() -> dict:
-    cfg = json.loads((BASE_DIR / "config.json").read_text(encoding="utf-8"))
-    escrow_path = BASE_DIR / cfg.get("escrow_file", "key_escrow.json")
-    sandbox_root = BASE_DIR / cfg.get("sandbox_root", "sandbox_dir")
+    cfg = load_config()
+    escrow_path = Path(cfg["escrow_file"])
+    validator = PathValidator(cfg["sandbox_root"])
+    validator.assert_tree_safe()  # this function writes and deletes, so no links allowed
+    sandbox_root = validator.sandbox_root
     result = {"verified": 0, "restored_unverified": 0, "mismatch": 0, "no_key": 0}
 
     if not escrow_path.exists():
@@ -94,4 +98,7 @@ def unlock_everything() -> dict:
 
 
 if __name__ == "__main__":
-    unlock_everything()
+    try:
+        unlock_everything()
+    except SecurityException as e:
+        raise SystemExit(f"[SECURITY BLOCK] {e}")
